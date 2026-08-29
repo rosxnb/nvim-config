@@ -19,10 +19,10 @@ local function lsp_keymaps(bufnr)
     keymap(  bufnr,  "n",  "gl",          "<cmd>lua vim.diagnostic.open_float()<CR>",                       opts  )
 	keymap(  bufnr,  "n",  "<leader>lf",  "<cmd>lua vim.lsp.buf.format{ async = true }<cr>",                opts  )
 	keymap(  bufnr,  "n",  "<leader>li",  "<cmd>LspInfo<cr>",                                               opts  )
-	keymap(  bufnr,  "n",  "<leader>lI",  "<cmd>LspInstallInfo<cr>",                                        opts  )
+	keymap(  bufnr,  "n",  "<leader>lI",  "<cmd>Mason<cr>",                                                 opts  )
 	keymap(  bufnr,  "n",  "<leader>la",  "<cmd>lua vim.lsp.buf.code_action()<cr>",                         opts  )
-	keymap(  bufnr,  "n",  "<leader>lj",  "<cmd>lua vim.diagnostic.goto_next({buffer=0})<cr>",              opts  )
-	keymap(  bufnr,  "n",  "<leader>lk",  "<cmd>lua vim.diagnostic.goto_prev({buffer=0})<cr>",              opts  )
+	keymap(  bufnr,  "n",  "<leader>lj",  "<cmd>lua vim.diagnostic.jump({count=1, float=true})<cr>",        opts  )
+	keymap(  bufnr,  "n",  "<leader>lk",  "<cmd>lua vim.diagnostic.jump({count=-1, float=true})<cr>",       opts  )
 	keymap(  bufnr,  "n",  "<leader>lr",  "<cmd>lua vim.lsp.buf.rename()<cr>",                              opts  )
 	keymap(  bufnr,  "n",  "<leader>ls",  "<cmd>lua vim.lsp.buf.signature_help()<CR>",                      opts  )
 	keymap(  bufnr,  "n",  "<leader>lq",  "<cmd>lua vim.diagnostic.setloclist()<CR>",                       opts  )
@@ -90,7 +90,7 @@ function M.config()
             focusable = true,
             style = "minimal",
             border = "rounded",
-            source = "always",
+            source = true,
             header = "",
             prefix = "",
         },
@@ -98,9 +98,9 @@ function M.config()
 
     vim.diagnostic.config(default_diagnostic_config)
 
-    vim.lsp.handlers["textDocument/hover"] = vim.lsp.with(vim.lsp.handlers.hover, { border = "rounded" })
-    vim.lsp.handlers["textDocument/signatureHelp"] = vim.lsp.with(vim.lsp.handlers.signature_help, { border = "rounded" })
-    require("lspconfig.ui.windows").default_options.border = "rounded"
+    -- vim.lsp.with() was removed in Nvim 0.12; 'winborder' is the replacement and
+    -- covers hover, signature help and every other float that doesn't set its own.
+    vim.o.winborder = "rounded"
 
     for _, server in pairs(servers) do
         local opts = {

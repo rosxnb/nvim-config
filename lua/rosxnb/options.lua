@@ -48,3 +48,10 @@ vim.cmd [[set iskeyword+=-]]
 
 vim.g.netrw_banner = 0
 vim.g.netrw_mouse = 2
+
+-- Remote plugin providers: none of the installed plugins use them, and leaving
+-- them on makes :checkhealth report six warnings about missing host packages.
+vim.g.loaded_node_provider = 0
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_python3_provider = 0
+vim.g.loaded_ruby_provider = 0
