@@ -60,3 +60,14 @@ vim.api.nvim_create_autocmd({ "FileType" }, {
         vim.opt_local.spell = true
     end,
 })
+
+-- Metal shaders: own filetype so clangd stays off them; highlighting is in
+-- syntax/metal.vim, the LSP (metal_ls) in lspconfig.lua.
+vim.filetype.add { extension = { metal = "metal" } }
+
+vim.api.nvim_create_autocmd({ "FileType" }, {
+    pattern = "metal",
+    callback = function(args)
+        vim.bo[args.buf].commentstring = "// %s"
+    end,
+})

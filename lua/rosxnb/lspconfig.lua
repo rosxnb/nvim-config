@@ -64,6 +64,7 @@ function M.config()
         "pyright",
         "ts_ls",
         "omnisharp",
+        "metal_ls",
     }
 
     local default_diagnostic_config = {
