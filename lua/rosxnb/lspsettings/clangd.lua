@@ -8,4 +8,14 @@ return {
 		"--clang-tidy",
 		"--header-insertion=iwyu",
 	},
+	-- Stay off ESP-IDF projects; esp_clangd.lua handles those.
+	root_dir = function(bufnr, on_dir)
+		if require("rosxnb.lspsettings.idf").is_idf(bufnr) then
+			return
+		end
+		on_dir(vim.fs.root(bufnr, {
+			".clangd", ".clang-tidy", ".clang-format", "compile_commands.json",
+			"compile_flags.txt", "configure.ac", ".git",
+		}) or vim.fn.getcwd())
+	end,
 }

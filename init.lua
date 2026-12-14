@@ -22,6 +22,7 @@ spec "rosxnb.indent"
 
 spec "rosxnb.alpha"
 spec "rosxnb.maximizer"
+spec "rosxnb.gitsigns"
 spec "rosxnb.flutter"
 
 require "rosxnb.lazy"

@@ -59,6 +59,7 @@ function M.config()
         "jsonls",
         "lua_ls",
         "clangd",
+        "esp_clangd",
         "eslint",
         "yamlls",
         "pyright",
@@ -102,6 +103,31 @@ function M.config()
     -- vim.lsp.with() was removed in Nvim 0.12; 'winborder' is the replacement and
     -- covers hover, signature help and every other float that doesn't set its own.
     vim.o.winborder = "rounded"
+
+    -- pyright (1.1.405) tags rename edits with annotationId="default" but omits the
+    -- WorkspaceEdit.changeAnnotations map the spec requires; Nvim 0.12 asserts on that
+    -- ("change_annotations must be provided for annotated text edits"). Pyright ignores
+    -- the changeAnnotationSupport capability, so strip dangling annotationIds here.
+    local util = vim.lsp.util
+    local apply_workspace_edit = util.apply_workspace_edit
+    util.apply_workspace_edit = function(workspace_edit, ...)
+        if workspace_edit and workspace_edit.changeAnnotations == nil then
+            local function strip(edits)
+                for _, e in ipairs(edits or {}) do
+                    e.annotationId = nil
+                end
+            end
+            for _, change in ipairs(workspace_edit.documentChanges or {}) do
+                if change.edits then
+                    strip(change.edits)
+                end
+            end
+            for _, edits in pairs(workspace_edit.changes or {}) do
+                strip(edits)
+            end
+        end
+        return apply_workspace_edit(workspace_edit, ...)
+    end
 
     for _, server in pairs(servers) do
         local opts = {
