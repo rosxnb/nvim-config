@@ -48,7 +48,7 @@ Personal Neovim (0.12) configuration, managed with [lazy.nvim](https://github.co
 | `<leader>fb` | Open buffers (`dd` in the list, or `<C-d>` while typing, closes one) |
 | `<leader>fo` | Recently opened files |
 | `<leader>fr` | LSP references of the symbol under the cursor |
-| `<leader>fp` | Projects (needs the Telescope `projects` extension) |
+| `<leader>fp` | Projects: switch to one and find a file in it (see [Projects](#projects)) |
 | `<leader>gc` / `<leader>gs` | Git commits / git status |
 | `<leader>sb` | Fuzzy search in the current buffer |
 | `<leader>sd` / `<leader>sD` | Diagnostics of this buffer / of everything |
@@ -172,6 +172,35 @@ Inside a Telescope picker: `<C-j>` / `<C-k>` move the selection, `<C-n>` /
 
 The start screen has its own one-key shortcuts: `f` find file, `n` new file,
 `r` recent files, `g` find text, `c` open the config, `l` Lazy, `q` quit.
+
+## Projects
+
+[project.nvim](https://github.com/DrKJeff16/project.nvim) (`lua/rosxnb/project.lua`)
+keeps Neovim's working directory on the project of the file you're in: the
+nearest folder above it with `.git` (or `pyproject.toml`, `stylua.toml`, …).
+nvim-tree, `<leader>ff`, `<leader>/` and the other pickers all work from that
+directory, so opening a file from another project moves all of them there.
+Files outside any project leave the working directory alone.
+
+Every project you work in is remembered (in
+`~/.local/share/nvim/project_nvim/project_history.json`). `<leader>fp` lists
+them, newest first. In that list:
+
+| Keys | Action |
+|---|---|
+| `<CR>` | Switch to the project and find a file in it |
+| `<C-s>` (`s` in normal mode) | Switch and grep the project |
+| `<C-r>` (`r`) | Switch and list its recently opened files |
+| `<C-d>` (`d`) | Remove the project from the list |
+
+Because the working directory follows the current file, closing the file
+finder without opening anything leaves you in the project of the file you're
+still looking at. From the start screen, where there's no file, the switch
+stays.
+
+Roots come from those marker files only, not from language servers: none-ls
+runs one client for every buffer, rooted where it first started, which would
+put the working directory in the wrong project. Needs `fd` (`brew install fd`).
 
 ## Markdown
 
@@ -310,3 +339,4 @@ zathura --version   # should list the pdf-poppler plugin
    `tectonic` binary in `~/.local/bin` (Homebrew has no prebuilt Intel build).
 4. zathura with SyncTeX and the pdf-poppler plugin (see above), plus
    `dbus` from Homebrew for forward search.
+5. `brew install fd` for the projects list (`<leader>fp`).
