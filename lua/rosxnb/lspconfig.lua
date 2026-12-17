@@ -66,6 +66,8 @@ function M.config()
         "ts_ls",
         "omnisharp",
         "metal_ls",
+        "marksman",
+        "texlab",
     }
 
     local default_diagnostic_config = {

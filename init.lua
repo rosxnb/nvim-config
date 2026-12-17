@@ -24,5 +24,7 @@ spec "rosxnb.alpha"
 spec "rosxnb.maximizer"
 spec "rosxnb.gitsigns"
 spec "rosxnb.flutter"
+spec "rosxnb.markdown"
+spec "rosxnb.latex"
 
 require "rosxnb.lazy"

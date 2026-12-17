@@ -17,6 +17,8 @@ function M.config()
         "yamlls",
         "pyright",
         "ts_ls",
+        "marksman",
+        "texlab",
     }
 
     require("mason").setup {
