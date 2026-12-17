@@ -204,7 +204,7 @@ Defined in `lua/rosxnb/latex.lua`, with the LSP settings in
 | Part | What it is |
 |---|---|
 | [VimTeX](https://github.com/lervag/vimtex) | Compiling, viewer control, motions, text objects, syntax |
-| [Tectonic](https://tectonic-typesetting.github.io/) | The TeX engine, at `~/.local/bin/tectonic` |
+| [BasicTeX](https://www.tug.org/mactex/morepackages.html) | A small TeX Live: `pdflatex`, `latexmk`, `bibtex` (and `xelatex`, `lualatex`, `biber`), in `/Library/TeX/texbin` |
 | texlab | LSP: completion (commands, environments, `\ref`, `\cite` from `.bib` files), diagnostics |
 | tex-fmt | Formatter, run by texlab on `<leader>lf` |
 | zathura | PDF viewer, built with SyncTeX (see below) |
@@ -224,11 +224,6 @@ save of a `.tex` or `.bib` file. zathura reloads the PDF by itself.
   list closes once a build succeeds. Warnings (overfull boxes, undefined
   references) are listed too but don't open the list; see them with `<leader>te`.
 
-VimTeX can't read Tectonic's errors from its log: its parser expects
-pdflatex's `-file-line-error` format, which Tectonic can't write, so a broken
-build would look like a success. `latex.lua` takes the errors from Tectonic's
-own output instead (`error: file.tex:3: message`).
-
 ### Jumping between source and PDF
 
 - `<leader>tv` scrolls zathura to the cursor's position (forward search).
@@ -244,18 +239,30 @@ Inverse search needs no bus: zathura runs
 `nvim --headless -c "VimtexInverseSearch …"`, which tells the running Neovim
 to jump.
 
-### Tectonic notes
+### Building with BasicTeX
 
-- Packages download on the first compile that needs them (into
-  `~/Library/Caches/Tectonic`); after that compiling works offline and takes
-  about a second for a small document.
-- It is XeTeX-based: system fonts and Unicode work directly; a template that
-  only works with pdflatex may not.
-- BibTeX runs automatically. For biblatex use
-  `\usepackage[backend=bibtex]{biblatex}`; biber isn't installed.
-- Packages that run external programs (e.g. `minted`) need `-Z shell-escape`:
-  set `g:vimtex_compiler_tectonic = { options = { "--keep-logs", "--synctex",
-  "-Z", "shell-escape" } }` in `latex.lua` (keep the first two, VimTeX needs them).
+- VimTeX runs `latexmk` once per save, which reruns `pdflatex` and `bibtex` as
+  often as references need. pdflatex is the engine conference templates and
+  arXiv use, so the local PDF matches theirs.
+- Another engine for one project: put `%! TEX program = xelatex` (or
+  `lualatex`) on the first line of its main file, e.g. for a Beamer talk in
+  the metropolis theme, whose Fira fonts only work with those engines
+  (`brew install --cask font-fira-sans`; without them it uses Latin Modern).
+- Build files (`.aux`, `.log`, `.bbl`, `.fdb_latexmk`, …) go next to the main
+  file; `<leader>tc` deletes them. After installing a missing package no
+  source file has changed, so latexmk does nothing: `<leader>tc`, then
+  `<leader>tl`.
+- A missing package (`File 'x.sty' not found`): find which package has it with
+  `tlmgr search --global --file /x.sty`, then
+  `tlmgr --usermode install <package>`. User mode installs into
+  `~/Library/texmf` without sudo (set up once with `tlmgr init-usertree`).
+  `sudo tlmgr install <package>` installs for the whole system instead.
+- Packages that run external programs (e.g. `minted`) need shell escape: add
+  `options = { "-shell-escape", "-verbose", "-file-line-error", "-synctex=1",
+  "-interaction=nonstopmode" }` to `vim.g.vimtex_compiler_latexmk` in
+  `latex.lua`.
+- BasicTeX belongs to one TeX Live year (2026 now). `tlmgr` can't move it to the
+  next year: reinstall BasicTeX and its packages when you need the new one.
 - `.tex` buffers wrap lines and have spell checking on.
 
 ### zathura with SyncTeX
@@ -304,8 +311,18 @@ zathura --version   # should list the pdf-poppler plugin
    texlab).
 2. `:MasonInstall tex-fmt stylua prettier black` for the formatters (Mason only
    installs language servers by itself).
-3. Tectonic: download the release for your platform from
-   <https://github.com/tectonic-typesetting/tectonic/releases> and put the
-   `tectonic` binary in `~/.local/bin` (Homebrew has no prebuilt Intel build).
+3. BasicTeX and the packages papers need:
+   ```sh
+   brew install --cask basictex
+   sudo tlmgr update --self
+   sudo tlmgr install collection-latexrecommended collection-fontsrecommended \
+     latexmk booktabs siunitx multirow makecell threeparttable caption \
+     subfigure float algorithms algorithmicx cleveref mathtools microtype acro \
+     translations listings todonotes placeins enumitem wrapfig lineno xurl ulem \
+     soul comment natbib units fancyhdr titlesec etoolbox xstring eso-pic \
+     everyshi sttools cite newtx inconsolata ieeetran acmart \
+     beamertheme-metropolis pgfopts tcolorbox environ trimspaces tikzfill \
+     pdfcol latexdiff biber mwe silence currfile
+   ```
 4. zathura with SyncTeX and the pdf-poppler plugin (see above), plus
    `dbus` from Homebrew for forward search.

@@ -1,4 +1,6 @@
--- LaTeX: VimTeX compiles with tectonic, zathura shows the PDF.
+-- LaTeX: VimTeX compiles with latexmk and pdflatex (BasicTeX), zathura shows
+-- the PDF. Put `%! TEX program = xelatex` (or lualatex) on the first line of
+-- a main file to build that project with another engine.
 --
 -- <leader>pp starts the live preview of the current project: it compiles,
 -- opens zathura at the cursor once the PDF is built, and recompiles on every
@@ -89,8 +91,8 @@ local function ensure_bus()
     return true
 end
 
--- The cursor's position as zathura's --synctex-forward wants it. tectonic
--- records real paths (/private/tmp, not /tmp), so resolve symlinks.
+-- The cursor's position as zathura's --synctex-forward wants it. SyncTeX may
+-- record real paths (/private/tmp, not /tmp), so resolve symlinks.
 local function cursor_position()
     local file = vim.api.nvim_buf_get_name(0)
     return ("%d:%d:%s"):format(vim.fn.line ".", vim.fn.col ".", vim.uv.fs_realpath(file) or file)
@@ -133,61 +135,6 @@ local function open_viewer(state, pdf)
         return false
     end
     state.viewer = proc
-    return true
-end
-
--- VimTeX finds warnings in tectonic's log but not errors: its parser expects
--- pdflatex's -file-line-error format ("doc.tex:3: msg") and tectonic can't
--- write that, so a failed build looks like a success with an empty quickfix
--- list. tectonic's own output names file and line ("error: doc.tex:3: msg"),
--- so take the errors from there. VimTeX appends every compile's output to one
--- file; remember where the current compile's part starts.
-local output_start = {}
-
-local function mark_output_start()
-    local output = eval "b:vimtex.compiler.output"
-    if output then
-        output_start[output] = vim.fn.filereadable(output) == 1 and #vim.fn.readfile(output) or 0
-    end
-end
-
--- Put the errors of the compile that just finished in the quickfix list.
--- Returns whether there were any.
-local function show_tectonic_errors()
-    local output = eval "b:vimtex.compiler.output"
-    if not output or vim.fn.filereadable(output) == 0 then
-        return false
-    end
-    local root, main = eval "b:vimtex.root", eval "b:vimtex.tex"
-    local located, other = {}, {}
-    local lines = vim.fn.readfile(output)
-    for i = (output_start[output] or 0) + 1, #lines do
-        local file, lnum, text = lines[i]:match "^error: (.-):(%d+): (.*)$"
-        if file then
-            if file:sub(1, 1) ~= "/" then
-                file = root .. "/" .. file
-            end
-            -- named as written in \input{chapters/one}, maybe without .tex
-            if vim.fn.filereadable(file) == 0 and vim.fn.filereadable(file .. ".tex") == 1 then
-                file = file .. ".tex"
-            end
-            table.insert(located, { filename = file, lnum = tonumber(lnum), text = text, type = "E" })
-        elseif lines[i]:match "^error: " then
-            -- e.g. a package that couldn't be downloaded
-            table.insert(other, { filename = main, text = lines[i]:sub(8), type = "E" })
-        end
-    end
-    -- Unlocated lines are mostly tectonic repeating that the engine failed.
-    local items = #located > 0 and located or other
-    if #items == 0 then
-        return false
-    end
-    -- Replace VimTeX's own (empty) list rather than whatever list you had open.
-    local own = vim.fn.getqflist({ title = 1 }).title:match "VimTeX"
-    vim.fn.setqflist({}, own and "r" or " ", { title = "VimTeX errors (tectonic)", items = items })
-    local win = vim.api.nvim_get_current_win()
-    vim.cmd "botright copen"
-    vim.api.nvim_set_current_win(win)
     return true
 end
 
@@ -263,18 +210,12 @@ local function setup_autocmds()
         end,
     })
 
-    vim.api.nvim_create_autocmd("User", {
-        group = group,
-        pattern = "VimtexEventCompileStarted",
-        callback = mark_output_start,
-    })
-
     -- VimTeX fires these in a buffer of the project that was compiled.
     vim.api.nvim_create_autocmd("User", {
         group = group,
         pattern = { "VimtexEventCompileSuccess", "VimtexEventCompileFailed" },
         callback = function(args)
-            local failed = show_tectonic_errors() or args.match == "VimtexEventCompileFailed"
+            local failed = args.match == "VimtexEventCompileFailed"
             local state = live[main_file() or ""]
             if not state then
                 return
@@ -317,15 +258,15 @@ return {
     -- VimTeX loads itself per filetype; lazy-loading it breaks it (see its README).
     lazy = false,
     init = function()
-        vim.g.vimtex_compiler_method = "tectonic"
+        vim.g.vimtex_compiler_method = "latexmk"
+        -- One build per save (the preview's BufWritePost runs it), not a
+        -- latexmk -pvc process watching files in the background.
+        vim.g.vimtex_compiler_latexmk = { continuous = 0 }
         vim.g.vimtex_compiler_silent = 1 -- no "compiling…/completed" on every save
         vim.g.vimtex_view_method = "zathura_simple"
         vim.g.vimtex_view_automatic = 0 -- <leader>pp opens zathura itself
         vim.g.vimtex_quickfix_open_on_warning = 0 -- only open the quickfix list for errors
         vim.g.vimtex_mappings_prefix = "<localleader>t"
-        -- Read .bib files in Lua: the default shells out to bibtex, which
-        -- tectonic doesn't install (it has BibTeX built in).
-        vim.g.vimtex_parser_bib_backend = "lua"
     end,
     config = setup_autocmds,
 }
